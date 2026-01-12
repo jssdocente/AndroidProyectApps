@@ -40,6 +40,10 @@ Abre el proyecto en Android Studio y sigue las instrucciones marcadas con `// TO
 
 El fichero `MainActivity.kt` ya está configurado para manejar la "navegación" entre estas dos pantallas, así que no necesitas preocuparte por ello.
 
+## ¿Cómo se debería ver el resultado?
+
+![TaskMaster](_res/PreviewResult.gif)
+
 ## 💡 Consejos para el Éxito
 
 *   **Revisa los ejemplos anteriores:** La solución para casi todos los `// TODO:` se encuentra en las pantallas de ejemplo que hemos construido juntos. Si no recuerdas cómo implementar un diálogo o un `scrollBehavior`, ¡vuelve a revisar ese código!
