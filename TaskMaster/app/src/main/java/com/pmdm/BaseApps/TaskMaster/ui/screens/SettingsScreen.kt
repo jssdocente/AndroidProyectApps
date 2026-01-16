@@ -53,57 +53,49 @@ fun SettingsScreen(onNavigateBack: () -> Unit) {
                 .padding(16.dp)
         ) {
             var isNotificationsEnabled by remember { mutableStateOf(true) }
-
-            // Componente: SettingItem (Notificaciones)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(text = "Activar notificaciones", style = MaterialTheme.typography.bodyLarge)
-                Switch(
-                    checked = isNotificationsEnabled,
-                    onCheckedChange = { isNotificationsEnabled = it }
-                )
-            }
+            SettingItem(
+                title = "Activar notificaciones",
+                isChecked = isNotificationsEnabled,
+                onCheckedChange = { isNotificationsEnabled = it }
+            )
             HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
 
             var isDarkModeEnabled by remember { mutableStateOf(false) }
-
-            // Componente: SettingItem (Modo Oscuro)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(text = "Modo oscuro", style = MaterialTheme.typography.bodyLarge)
-                Switch(
-                    checked = isDarkModeEnabled,
-                    onCheckedChange = { isDarkModeEnabled = it }
-                )
-            }
+            SettingItem(
+                title = "Modo oscuro",
+                isChecked = isDarkModeEnabled,
+                onCheckedChange = { isDarkModeEnabled = it }
+            )
             HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
 
             var isSyncEnabled by remember { mutableStateOf(true) }
-
-            // Componente: SettingItem (Sincronización)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(text = "Sincronización automática", style = MaterialTheme.typography.bodyLarge)
-                Switch(
-                    checked = isSyncEnabled,
-                    onCheckedChange = { isSyncEnabled = it }
-                )
-            }
+            SettingItem(
+                title = "Sincronización automática",
+                isChecked = isSyncEnabled,
+                onCheckedChange = { isSyncEnabled = it }
+            )
         }
+    }
+}
+
+@Composable
+fun SettingItem(
+    title: String,
+    isChecked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    // Componente: SettingItem
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(text = title, style = MaterialTheme.typography.bodyLarge)
+        Switch(
+            checked = isChecked,
+            onCheckedChange = onCheckedChange
+        )
     }
 }

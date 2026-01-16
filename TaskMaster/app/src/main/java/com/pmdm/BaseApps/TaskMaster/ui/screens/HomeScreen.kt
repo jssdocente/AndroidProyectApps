@@ -14,8 +14,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Divider
+import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
@@ -92,100 +94,131 @@ fun HomeScreen(onSettingsClick: () -> Unit) {
             modifier = Modifier.padding(innerPadding)
         ) {
             items(items = tasks, key = { it.id }) { task ->
-                // Componente: TaskItem
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        checked = task.isCompleted,
-                        onCheckedChange = { isChecked ->
-                            // Para actualizar un item en `mutableStateListOf` y asegurar la recomposición,
-                            // lo mejor es encontrar su índice y reemplazarlo con una copia actualizada.
-                            val index = tasks.indexOf(task)
-                            if (index != -1) {
-                                tasks[index] = task.copy(isCompleted = isChecked)
-                            }
+                TaskItem(
+                    task = task,
+                    onCheckedChange = { isChecked ->
+                        val index = tasks.indexOf(task)
+                        if (index != -1) {
+                            tasks[index] = task.copy(isCompleted = isChecked)
                         }
-                    )
-                    Spacer(modifier = Modifier.padding(start = 16.dp))
-                    Text(
-                        text = task.title,
-                        modifier = Modifier.weight(1f),
-                        textDecoration = if (task.isCompleted) TextDecoration.LineThrough else null
-                    )
-                    Spacer(modifier = Modifier.padding(start = 16.dp))
-                    IconButton(onClick = {
-                        // Al hacer clic en borrar, guardamos la tarea en nuestro estado
-                        // para mostrar el diálogo de confirmación.
-                        taskToDelete = task
-                    }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Eliminar Tarea")
-                    }
-                }
-                Divider()
+                    },
+                    onDeleteClick = { taskToDelete = task }
+                )
+                HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
             }
         }
     }
 
     // SOLUCIÓN TODO 5: Diálogo para añadir tarea
-    // Componente: AddTaskDialog
     if (showAddDialog) {
-        var taskTitle by remember { mutableStateOf("") }
-
-        AlertDialog(
+        AddTaskDialog(
             onDismissRequest = { showAddDialog = false },
-            title = { Text("Nueva Tarea") },
-            text = {
-                OutlinedTextField(
-                    value = taskTitle,
-                    onValueChange = { taskTitle = it },
-                    label = { Text("Título de la tarea") },
-                    singleLine = true
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val newId = (tasks.maxOfOrNull { it.id } ?: 0) + 1
-                        tasks.add(Task(id = newId, title = taskTitle, isCompleted = false))
-                        showAddDialog = false
-                    },
-                    enabled = taskTitle.isNotBlank()
-                ) {
-                    Text("Guardar")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) {
-                    Text("Cancelar")
-                }
+            onTaskAdded = { taskTitle ->
+                val newId = (tasks.maxOfOrNull { it.id } ?: 0) + 1
+                tasks.add(Task(id = newId, title = taskTitle, isCompleted = false))
+                showAddDialog = false
             }
         )
     }
 
     // SOLUCIÓN TODO 6: Diálogo para confirmar eliminación
-    // Componente: DeleteConfirmationDialog
     if (taskToDelete != null) {
-        AlertDialog(
-            onDismissRequest = { taskToDelete = null },
-            title = { Text("Confirmar Eliminación") },
-            text = { Text("¿Estás seguro de que quieres eliminar la tarea \"${taskToDelete!!.title}\"?") },
-            confirmButton = {
-                Button(onClick = {
-                    tasks.remove(taskToDelete)
-                    taskToDelete = null
-                }) {
-                    Text("Eliminar")
-                }
+        DeleteConfirmationDialog(
+            taskTitle = taskToDelete!!.title,
+            onConfirm = {
+                tasks.remove(taskToDelete)
+                taskToDelete = null
             },
-            dismissButton = {
-                TextButton(onClick = { taskToDelete = null }) {
-                    Text("Cancelar")
-                }
-            }
+            onDismissRequest = { taskToDelete = null }
         )
     }
+}
+
+@Composable
+fun TaskItem(
+    task: Task,
+    onCheckedChange: (Boolean) -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    // Componente: TaskItem
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(
+            checked = task.isCompleted,
+            onCheckedChange = onCheckedChange
+        )
+        Spacer(modifier = Modifier.padding(start = 16.dp))
+        Text(
+            text = task.title,
+            modifier = Modifier.weight(1f),
+            textDecoration = if (task.isCompleted) TextDecoration.LineThrough else null
+        )
+        Spacer(modifier = Modifier.padding(start = 16.dp))
+        IconButton(onClick = onDeleteClick) {
+            Icon(Icons.Default.Delete, contentDescription = "Eliminar Tarea")
+        }
+    }
+}
+
+@Composable
+fun AddTaskDialog(
+    onDismissRequest: () -> Unit,
+    onTaskAdded: (String) -> Unit
+) {
+    // Componente: AddTaskDialog
+    var taskTitle by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text("Nueva Tarea") },
+        text = {
+            OutlinedTextField(
+                value = taskTitle,
+                onValueChange = { taskTitle = it },
+                label = { Text("Título de la tarea") },
+                singleLine = true
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = { onTaskAdded(taskTitle) },
+                enabled = taskTitle.isNotBlank()
+            ) {
+                Text("Guardar")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text("Cancelar")
+            }
+        }
+    )
+}
+
+@Composable
+fun DeleteConfirmationDialog(
+    taskTitle: String,
+    onConfirm: () -> Unit,
+    onDismissRequest: () -> Unit
+) {
+    // Componente: DeleteConfirmationDialog
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text("Confirmar Eliminación") },
+        text = { Text("¿Estás seguro de que quieres eliminar la tarea \"$taskTitle\"?") },
+        confirmButton = {
+            Button(onClick = onConfirm) {
+                Text("Eliminar")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text("Cancelar")
+            }
+        }
+    )
 }
