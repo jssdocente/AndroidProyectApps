@@ -1,15 +1,52 @@
 package com.pmdm.BaseApps.TaskMaster.ui.screens
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Divider
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
 import com.pmdm.BaseApps.TaskMaster.ui.model.Task
+import kotlin.collections.remove
+import kotlin.text.set
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(onSettingsClick: () -> Unit) {
 
     // Lista de tareas de ejemplo para la UI.
-    // En una app real, esto vendría de una base de datos o una API.
+    // Usamos mutableStateListOf para que la UI se recomponga automáticamente
+    // cuando la lista cambie (se añadan, eliminen o modifiquen items).
     val tasks = remember {
         mutableStateListOf(
             Task(1, "Comprar leche", false),
@@ -19,45 +56,136 @@ fun HomeScreen(onSettingsClick: () -> Unit) {
         )
     }
 
-    // TODO 1: ESTRUCTURA DE LA PANTALLA
-    // Usa un `Scaffold` para estructurar la pantalla.
-    // Deberá tener un `topBar` y un `floatingActionButton`.
+    // Estados para controlar la visibilidad de los diálogos.
+    var showAddDialog by remember { mutableStateOf(false) }
+    // Este estado guardará la tarea que se va a eliminar. Si es `null`, no se muestra el diálogo.
+    var taskToDelete by remember { mutableStateOf<Task?>(null) }
 
-    // TODO 2: BARRA DE APLICACIÓN SUPERIOR
-    // Dentro del `topBar` del Scaffold, añade una `LargeTopAppBar` (o `MediumTopAppBar`).
-    // - Dale un título, por ejemplo, "Mis Tareas".
-    // - Añade un `scrollBehavior` para que la barra reaccione al hacer scroll.
-    //   (Recuerda conectar el behavior al Scaffold con `Modifier.nestedScroll`).
-    // - Añade un `IconButton` en las `actions` con un icono de `Settings` que llame
-    //   a la función `onSettingsClick` cuando se pulse.
 
-    // TODO 3: LISTA DE TAREAS
-    // En el contenido del `Scaffold`, usa una `LazyColumn` para mostrar la lista de `tasks`.
-    // Cada item de la lista debe ser una `Row` que contenga:
-    // - Un `Checkbox` para marcar la tarea como completada.
-    // - Un `Text` con el título de la tarea.
-    // - Un `IconButton` con un icono de `Delete` para eliminar la tarea.
+    // SOLUCIÓN TODO 2: Conexión del scroll behavior para la AppBar
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
 
-    // TODO 4: BOTÓN DE ACCIÓN FLOTANTE (FAB)
-    // En el slot `floatingActionButton` del Scaffold, añade un `FloatingActionButton`.
-    // - Dale un icono de `Add`.
-    // - Su `onClick` deberá mostrar el diálogo para añadir una nueva tarea.
+    // SOLUCIÓN TODO 1: Estructura de la pantalla con Scaffold
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            // SOLUCIÓN TODO 2: Barra de aplicación superior
+            LargeTopAppBar(
+                title = { Text("Mis Tareas") },
+                scrollBehavior = scrollBehavior,
+                actions = {
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(Icons.Default.Settings, contentDescription = "Ajustes")
+                    }
+                }
+            )
+        },
+        floatingActionButton = {
+            // SOLUCIÓN TODO 4: Botón de Acción Flotante (FAB)
+            FloatingActionButton(onClick = { showAddDialog = true }) {
+                Icon(Icons.Default.Add, contentDescription = "Añadir Tarea")
+            }
+        }
+    ) { innerPadding ->
+        // SOLUCIÓN TODO 3: Lista de tareas
+        LazyColumn(
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            items(items = tasks, key = { it.id }) { task ->
+                // Componente: TaskItem
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = task.isCompleted,
+                        onCheckedChange = { isChecked ->
+                            // Para actualizar un item en `mutableStateListOf` y asegurar la recomposición,
+                            // lo mejor es encontrar su índice y reemplazarlo con una copia actualizada.
+                            val index = tasks.indexOf(task)
+                            if (index != -1) {
+                                tasks[index] = task.copy(isCompleted = isChecked)
+                            }
+                        }
+                    )
+                    Spacer(modifier = Modifier.padding(start = 16.dp))
+                    Text(
+                        text = task.title,
+                        modifier = Modifier.weight(1f),
+                        textDecoration = if (task.isCompleted) TextDecoration.LineThrough else null
+                    )
+                    Spacer(modifier = Modifier.padding(start = 16.dp))
+                    IconButton(onClick = {
+                        // Al hacer clic en borrar, guardamos la tarea en nuestro estado
+                        // para mostrar el diálogo de confirmación.
+                        taskToDelete = task
+                    }) {
+                        Icon(Icons.Default.Delete, contentDescription = "Eliminar Tarea")
+                    }
+                }
+                Divider()
+            }
+        }
+    }
 
-    // TODO 5: DIÁLOGO PARA AÑADIR TAREA
-    // - Crea una variable de estado booleana (`showAddDialog`) para controlar su visibilidad.
-    // - Cuando el FAB se pulse, pon `showAddDialog` a `true`.
-    // - Implementa un `AlertDialog` que se muestre si `showAddDialog` es `true`.
-    // - Este diálogo debe ser como el `CustomInputDialogScreen` que hemos creado:
-    //   - Un `TextField` para que el usuario escriba el nombre de la nueva tarea.
-    //   - Un botón "Guardar" que añada la nueva tarea a la lista `tasks` y cierre el diálogo.
-    //   - Un botón "Cancelar" que simplemente cierre el diálogo.
+    // SOLUCIÓN TODO 5: Diálogo para añadir tarea
+    // Componente: AddTaskDialog
+    if (showAddDialog) {
+        var taskTitle by remember { mutableStateOf("") }
 
-    // TODO 6: DIÁLOGO PARA CONFIRMAR ELIMINACIÓN
-    // - Cuando se pulse el `IconButton` de eliminar en una tarea, no la elimines directamente.
-    // - Muestra un `BasicAlertDialog` para confirmar la acción.
-    // - El diálogo debe preguntar "¿Estás seguro?".
-    // - Si el usuario pulsa "Eliminar", entonces elimina la tarea de la lista y cierra el diálogo.
-    // - Si pulsa "Cancelar", solo cierra el diálogo.
-    //   (Pista: necesitarás un estado para controlar la visibilidad de este diálogo y
-    //   otro para saber qué tarea estás a punto de eliminar).
+        AlertDialog(
+            onDismissRequest = { showAddDialog = false },
+            title = { Text("Nueva Tarea") },
+            text = {
+                OutlinedTextField(
+                    value = taskTitle,
+                    onValueChange = { taskTitle = it },
+                    label = { Text("Título de la tarea") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val newId = (tasks.maxOfOrNull { it.id } ?: 0) + 1
+                        tasks.add(Task(id = newId, title = taskTitle, isCompleted = false))
+                        showAddDialog = false
+                    },
+                    enabled = taskTitle.isNotBlank()
+                ) {
+                    Text("Guardar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddDialog = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    // SOLUCIÓN TODO 6: Diálogo para confirmar eliminación
+    // Componente: DeleteConfirmationDialog
+    if (taskToDelete != null) {
+        AlertDialog(
+            onDismissRequest = { taskToDelete = null },
+            title = { Text("Confirmar Eliminación") },
+            text = { Text("¿Estás seguro de que quieres eliminar la tarea \"${taskToDelete!!.title}\"?") },
+            confirmButton = {
+                Button(onClick = {
+                    tasks.remove(taskToDelete)
+                    taskToDelete = null
+                }) {
+                    Text("Eliminar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { taskToDelete = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
 }
