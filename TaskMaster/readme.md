@@ -30,15 +30,45 @@ Este proyecto te obligará a usar y combinar todos los componentes que hemos est
     *   Mantener la lista de tareas actualizada (añadir, eliminar, marcar como completada).
 6.  **Listas**: Usarás `LazyColumn` para mostrar la lista de tareas de manera eficiente.
 
-## 📋 Tus Tareas
+## 📋 Hoja de Ruta del Proyecto
 
-Abre el proyecto en Android Studio y sigue las instrucciones marcadas con `// TODO:` en los siguientes ficheros:
+Este proyecto se divide en dos fases fundamentales para entender la evolución de una aplicación Android:
 
-1.  **`ui/screens/HomeScreen.kt`**: Este es el fichero principal donde realizarás la mayor parte del trabajo. Aquí implementarás la lista de tareas, las acciones y los diálogos.
+### Fase 1: Estado Local y UI (Estado Actual)
+En esta fase, la aplicación gestiona todo su estado (lista de tareas, visibilidad de diálogos, etc.) directamente en la pantalla `HomeScreen.kt` utilizando `remember` y `mutableStateOf`. Es la forma más sencilla de empezar, pero difícil de mantener a medida que la app crece.
 
-2.  **`ui/screens/SettingsScreen.kt`**: Un ejercicio más sencillo para construir una pantalla de ajustes estática, practicar con otro tipo de `AppBar` y el `navigationIcon`.
+**Objetivo:** Completar la interfaz de usuario y la lógica básica dentro de los ficheros actuales.
 
-El fichero `MainActivity.kt` ya está configurado para manejar la "navegación" entre estas dos pantallas, así que no necesitas preocuparte por ello.
+---
+
+### Fase 2: Migración a ViewModel (Arquitectura MVVM)
+Una vez que la aplicación funcione con estado local, el siguiente paso profesional es mover esa lógica a un `ViewModel`. Esto permite separar la "apariencia" (UI) de la "lógica de negocio" (Estado).
+
+#### Pasos para la Fase 2:
+1. **Definir el Estado**: Crear un `HomeUiState` que contenga toda la información que la pantalla necesita.
+2. **Implementar el ViewModel**: Crear `TaskViewModel.kt` y mover allí las funciones de añadir, borrar y marcar como completada.
+3. **Conectar la UI**: Modificar `HomeScreen.kt` para que observe el `uiState` del ViewModel y le notifique los eventos (clicks).
+
+**Puntos a realizar en la (Fase 2):**
+
+```kotlin
+// En TaskViewModel.kt:
+// TODO: Implementar onAddClick para mostrar el diálogo de añadir
+// TODO: Implementar onConfirmAdd para añadir la tarea a la lista y cerrar el diálogo
+// TODO: Implementar onToggleCompleted para actualizar el estado de una tarea
+// TODO: Implementar onDeleteClick para mostrar el diálogo de confirmación
+// TODO: Implementar onConfirmDelete para eliminar la tarea de la lista
+
+// En HomeScreen.kt:
+// TODO: Sustituir los estados locales (remember) por la observación del uiState del ViewModel
+// TODO: Vincular las acciones de la UI con los métodos del ViewModel
+```
+
+Recursos:
+* [Capa de datos UI](https://developer.android.com/topic/architecture/ui-layer)
+* Video youtube. [Introducción a la arquitectura ViewModel](https://youtu.be/M5wcl1khohk?list=PLgqNF1r2jtYwfw2AsRY-xDi1ZfNaE8vg6)
+* 
+---
 
 ## ¿Cómo se debería ver el resultado?
 
