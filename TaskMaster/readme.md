@@ -32,24 +32,33 @@ Este proyecto te obligará a usar y combinar todos los componentes que hemos est
 
 ## 📋 Hoja de Ruta del Proyecto
 
-Este proyecto se divide en dos fases fundamentales para entender la evolución de una aplicación Android:
+Este proyecto se divide en tres fases fundamentales para entender la evolución de una aplicación Android:
 
-### Fase 1: Estado Local y UI (Estado Actual)
-En esta fase, la aplicación gestiona todo su estado (lista de tareas, visibilidad de diálogos, etc.) directamente en la pantalla `HomeScreen.kt` utilizando `remember` y `mutableStateOf`. Es la forma más sencilla de empezar, pero difícil de mantener a medida que la app crece.
+### Fase 1: Interfaz de usuario sin separar componentes
+En esta fase inicial, la interfaz de usuario se construye de forma monolítica. Todos los elementos visuales (items de lista, diálogos, etc.) se definen directamente dentro de la función principal de la pantalla. Es útil para prototipado rápido pero difícil de mantener.
 
-**Objetivo:** Completar la interfaz de usuario y la lógica básica dentro de los ficheros actuales.
+### Fase 2: Separando los componentes en Composables
+Una vez definida la estructura básica, el siguiente paso es la refactorización. Se extraen elementos repetitivos o complejos a sub-composables independientes. Esto mejora drásticamente la legibilidad y permite la reutilización de código.
 
----
+**Componentes a extraer:**
+*   **En `HomeScreen`:**
+    *   `TaskItem`: Para representar cada fila de la lista de tareas.
+    *   `AddTaskDialog`: Diálogo para la creación de nuevas tareas.
+    *   `DeleteConfirmationDialog`: Diálogo para confirmar la eliminación de una tarea.
+*   **En `SettingsScreen`:**
+    *   `SettingItem`: Un componente genérico para cada fila de ajuste (Notificaciones, Modo Oscuro, etc.).
 
-### Fase 2: Migración a ViewModel (Arquitectura MVVM)
-Una vez que la aplicación funcione con estado local, el siguiente paso profesional es mover esa lógica a un `ViewModel`. Esto permite separar la "apariencia" (UI) de la "lógica de negocio" (Estado).
+### Fase 3: Migración a ViewModel en HomeScreen (Arquitectura MVVM)
+Con la UI organizada, el paso profesional definitivo es mover la lógica de negocio y la gestión del estado a un `ViewModel`. Esto permite separar la "apariencia" (UI) de la "lógica de funcionamiento" (Estado).
 
-#### Pasos para la Fase 2:
-1. **Definir el Estado**: Crear un `HomeUiState` que contenga toda la información que la pantalla necesita.
-2. **Implementar el ViewModel**: Crear `TaskViewModel.kt` y mover allí las funciones de añadir, borrar y marcar como completada.
-3. **Conectar la UI**: Modificar `HomeScreen.kt` para que observe el `uiState` del ViewModel y le notifique los eventos (clicks).
+#### Pasos para la Fase 3:
+1. **Agregar dependencias**: Asegurarse de tener las librerías de ViewModel para Compose añadidas en los ficheros `libs.versions.toml` y `build.gradle.kts`.
+2. **Crear el ViewModel**: Crear la clase `TaskVM` en el paquete `ui.vm` para centralizar la lógica de negocio.
+3. **Definir el Estado Único**: Unificar todas las variables de estado (lista de tareas, visibilidad de diálogos, etc.) en una sola clase de datos (ej. `HomeUiState`).
+4. **Encapsular el estado en el VM**: Utilizar `StateFlow` dentro del `TaskVM` para gestionar y exponer el estado de forma segura.
+5. **Vincular la Interfaz al VM**: Modificar `HomeScreen.kt` para que observe el estado del ViewModel y reaccione a los cambios (recomposición), además de delegar los eventos de usuario (clicks) al mismo.
 
-**Puntos a realizar en la (Fase 2):**
+**Puntos a realizar en la (Fase 3):**
 
 ```kotlin
 // En TaskViewModel.kt:
@@ -62,6 +71,28 @@ Una vez que la aplicación funcione con estado local, el siguiente paso profesio
 // En HomeScreen.kt:
 // TODO: Sustituir los estados locales (remember) por la observación del uiState del ViewModel
 // TODO: Vincular las acciones de la UI con los métodos del ViewModel
+```
+
+### Fase 4: ViewModel y Estado en SettingsScreen
+Para completar la arquitectura de la aplicación, aplicaremos los mismos principios de la Fase 3 a la pantalla de ajustes.
+
+#### Pasos para la Fase 4:
+1. **Crear el ViewModel**: Crear la clase `SettingsVM` para gestionar las preferencias del usuario.
+2. **Definir el Estado**: Crear una clase `SettingsUiState` que contenga los valores de los ajustes (Notificaciones, Modo Oscuro, Sincronización).
+3. **Encapsular el estado**: Gestionar el estado en el `SettingsVM` utilizando `StateFlow`.
+4. **Vincular la Interfaz**: Modificar `SettingsScreen.kt` para que consuma el estado del `SettingsVM` y notifique los cambios de cada switch.
+
+**Puntos a realizar en la (Fase 4):**
+
+```kotlin
+// En SettingsVM.kt:
+// TODO: Definir el estado inicial de los ajustes
+// TODO: Implementar los métodos para actualizar cada ajuste individualmente
+
+// En SettingsScreen.kt:
+// TODO: Obtener el estado desde SettingsVM
+// TODO: Sustituir los remember locales por el estado del ViewModel
+// TODO: Llamar a los métodos del ViewModel cuando cambie el estado de un Switch
 ```
 
 Recursos:

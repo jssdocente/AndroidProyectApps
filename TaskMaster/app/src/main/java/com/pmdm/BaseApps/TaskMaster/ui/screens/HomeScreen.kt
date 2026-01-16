@@ -28,6 +28,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,36 +43,33 @@ import com.pmdm.BaseApps.TaskMaster.ui.model.Task
 import kotlin.collections.remove
 import kotlin.text.set
 
+/**
+ * Pantalla principal que muestra la lista de tareas.
+ *
+ * Objetivos didácticos:
+ * - Practicar el patrón de diseño de pantallas en Compose usando Scaffold (MD3).
+ * - Entender cómo `remember` y los tipos de estado de Compose (mutableStateOf/mutableStateListOf)
+ *   disparan recomposiciones cuando cambia el estado.
+ * - Ver cómo estructurar UI + diálogos controlados por estado.
+ * - Clave pedagógica: en un proyecto real, este estado debería vivir en un ViewModel (MVVM) y
+ *   la UI debería ser “stateless”. Aquí se mantiene local para simplificar el aprendizaje inicial.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(onSettingsClick: () -> Unit) {
+fun HomeScreen(
+    onSettingsClick: () -> Unit,
+    // Obtenemos el ViewModel por pantalla. En producción podríamos usar Hilt; aquí usamos viewModel().
+    viewModel: com.pmdm.BaseApps.TaskMaster.ui.vm.TaskVM = androidx.lifecycle.viewmodel.compose.viewModel()
+) {
+    // La UI observa el estado expuesto por el ViewModel. Usamos collectAsStateWithLifecycle para ser conscientes del ciclo de vida.
+    val uiState by viewModel.uiState.collectAsState()
 
-    // Lista de tareas de ejemplo para la UI.
-    // Usamos mutableStateListOf para que la UI se recomponga automáticamente
-    // cuando la lista cambie (se añadan, eliminen o modifiquen items).
-    val tasks = remember {
-        mutableStateListOf(
-            Task(1, "Comprar leche", false),
-            Task(2, "Hacer el ejercicio de Android", true),
-            Task(3, "Pasear al perro", false),
-            Task(4, "Llamar al fontanero", false)
-        )
-    }
-
-    // Estados para controlar la visibilidad de los diálogos.
-    var showAddDialog by remember { mutableStateOf(false) }
-    // Este estado guardará la tarea que se va a eliminar. Si es `null`, no se muestra el diálogo.
-    var taskToDelete by remember { mutableStateOf<Task?>(null) }
-
-
-    // SOLUCIÓN TODO 2: Conexión del scroll behavior para la AppBar
+    // Comportamiento de scroll para la AppBar
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
 
-    // SOLUCIÓN TODO 1: Estructura de la pantalla con Scaffold
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            // SOLUCIÓN TODO 2: Barra de aplicación superior
             LargeTopAppBar(
                 title = { Text("Mis Tareas") },
                 scrollBehavior = scrollBehavior,
@@ -83,64 +81,59 @@ fun HomeScreen(onSettingsClick: () -> Unit) {
             )
         },
         floatingActionButton = {
-            // SOLUCIÓN TODO 4: Botón de Acción Flotante (FAB)
-            FloatingActionButton(onClick = { showAddDialog = true }) {
+            FloatingActionButton(onClick = { viewModel.onAddClick() }) {
                 Icon(Icons.Default.Add, contentDescription = "Añadir Tarea")
             }
         }
     ) { innerPadding ->
-        // SOLUCIÓN TODO 3: Lista de tareas
         LazyColumn(
             modifier = Modifier.padding(innerPadding)
         ) {
-            items(items = tasks, key = { it.id }) { task ->
+            items(items = uiState.tasks, key = { it.id }) { task ->
                 TaskItem(
                     task = task,
                     onCheckedChange = { isChecked ->
-                        val index = tasks.indexOf(task)
-                        if (index != -1) {
-                            tasks[index] = task.copy(isCompleted = isChecked)
-                        }
+                        viewModel.onToggleCompleted(task.id, isChecked)
                     },
-                    onDeleteClick = { taskToDelete = task }
+                    onDeleteClick = {
+                        viewModel.onDeleteClick(task)
+                    }
                 )
                 HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
             }
         }
     }
 
-    // SOLUCIÓN TODO 5: Diálogo para añadir tarea
-    if (showAddDialog) {
+    if (uiState.showAddDialog) {
         AddTaskDialog(
-            onDismissRequest = { showAddDialog = false },
-            onTaskAdded = { taskTitle ->
-                val newId = (tasks.maxOfOrNull { it.id } ?: 0) + 1
-                tasks.add(Task(id = newId, title = taskTitle, isCompleted = false))
-                showAddDialog = false
-            }
+            onDismiss = { viewModel.onDismissAdd() },
+            onTaskAdd = { title -> viewModel.onConfirmAdd(title) }
         )
     }
 
-    // SOLUCIÓN TODO 6: Diálogo para confirmar eliminación
-    if (taskToDelete != null) {
+    uiState.taskToDelete?.let { task ->
         DeleteConfirmationDialog(
-            taskTitle = taskToDelete!!.title,
-            onConfirm = {
-                tasks.remove(taskToDelete)
-                taskToDelete = null
-            },
-            onDismissRequest = { taskToDelete = null }
+            taskTitle = task.title,
+            onDismiss = { viewModel.onDismissDelete() },
+            onConfirm = { viewModel.onConfirmDelete() }
         )
     }
 }
 
+/**
+ * Item de la lista que representa una tarea.
+ *
+ * Puntos didácticos:
+ * - State hoisting: este componente no guarda el estado de la tarea; recibe callbacks
+ *   para informar cambios. Así se puede reutilizar y testear fácilmente.
+ * - Accesibilidad: `contentDescription` en el icono de eliminar.
+ */
 @Composable
 fun TaskItem(
     task: Task,
     onCheckedChange: (Boolean) -> Unit,
     onDeleteClick: () -> Unit
 ) {
-    // Componente: TaskItem
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -164,16 +157,23 @@ fun TaskItem(
     }
 }
 
+/**
+ * Diálogo para introducir una nueva tarea.
+ *
+ * Enseñanzas clave:
+ * - Gestión de estado local con `remember` para el texto del campo.
+ * - Validación simple: se deshabilita el botón Guardar si el campo está vacío.
+ * - El componente no sabe cómo se guarda la tarea; delega esa responsabilidad en `onTaskAdd`.
+ */
 @Composable
 fun AddTaskDialog(
-    onDismissRequest: () -> Unit,
-    onTaskAdded: (String) -> Unit
+    onDismiss: () -> Unit,
+    onTaskAdd: (String) -> Unit
 ) {
-    // Componente: AddTaskDialog
     var taskTitle by remember { mutableStateOf("") }
 
     AlertDialog(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = onDismiss,
         title = { Text("Nueva Tarea") },
         text = {
             OutlinedTextField(
@@ -185,14 +185,14 @@ fun AddTaskDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onTaskAdded(taskTitle) },
+                onClick = { onTaskAdd(taskTitle) },
                 enabled = taskTitle.isNotBlank()
             ) {
                 Text("Guardar")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            TextButton(onClick = onDismiss) {
                 Text("Cancelar")
             }
         }
@@ -202,12 +202,11 @@ fun AddTaskDialog(
 @Composable
 fun DeleteConfirmationDialog(
     taskTitle: String,
-    onConfirm: () -> Unit,
-    onDismissRequest: () -> Unit
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
 ) {
-    // Componente: DeleteConfirmationDialog
     AlertDialog(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = onDismiss,
         title = { Text("Confirmar Eliminación") },
         text = { Text("¿Estás seguro de que quieres eliminar la tarea \"$taskTitle\"?") },
         confirmButton = {
@@ -216,7 +215,7 @@ fun DeleteConfirmationDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            TextButton(onClick = onDismiss) {
                 Text("Cancelar")
             }
         }
